@@ -1,4 +1,5 @@
 *PRIVATE*
 *backup*.json
+*credentials*.csv
 node_modules/
 _site/

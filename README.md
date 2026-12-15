@@ -2,78 +2,98 @@
 
 Live site: https://harikrishnaa007.github.io/secret-santa/
 
-A festive, responsive Secret Santa site for Alka, Harikrishnaa, Iksha, Pranil,
-Kalpita, Shruti D, Shruti M, Chetan, Ashwini, Vaishali, and Mahesh.
-No dependencies, accounts, organizer setup, invitation links, or backend.
+A mobile-friendly Secret Santa website for the eleven-person team. Select your
+name, enter your personal passcode, and tap the Santa hat. No organizer draw UI,
+invitation links, subscriptions, or backend service.
 
-## How to use
+## Team instructions
 
-1. Everyone opens the same website on a phone or laptop.
-2. Select your own name.
-3. Tap the Santa hat / **Find my person** button to reveal your recipient.
-4. The same button hides the result. Returning with the same name always reveals
-   the same person, regardless of browser, device, visit order, or other visitors.
+1. Open the live website on your phone or laptop.
+2. Select your name and paste the personal passcode sent privately by the organizer.
+3. Tap **Find my person**. Only the matching passcode can decrypt your assignment.
+4. The same button hides the result and clears the passcode. Unlock again using
+   your passcode. Returning on another device always reveals the same person.
 
-Every person gives exactly once and receives exactly once. No one gets themselves.
-The exchange no longer uses organizer draws, private invitations, or backups.
-Old invitation links display a notice directing teammates to the new experience;
-old assignments are not carried over. Everyone should use this updated exchange.
+Everyone gives exactly once, receives exactly once, and never gets themselves.
+This protected exchange replaces **all previous matches**, which were publicly
+recoverable. Old seeds and invitation links do not unlock the new assignments.
 
-## How matching stays unique across devices
+## Organizer credentials
 
-One randomly generated, public event seed is fixed in [draw.mjs](./draw.mjs).
-SHA-256 ranks the team into a deterministic shuffled order. If anyone would get
-themselves, the entire permutation is retried using the next round number.
-Every browser computes the same complete, valid assignment and reveals only
-the selected teammate's recipient.
+The organizer receives a **private CSV** with each teammate's name, username, and
+random passcode. This file is deliberately outside this repository and is not
+included in the website source ZIP or deployment.
 
-This is deliberately **not a fresh independent random pick on each click**:
-independent picks on different devices could repeat recipients or strand the
-last person. The shared shuffled assignment avoids both, without a database.
-Repeated clicks never redraw or swap anyone.
+- Privately send each person only their own row and the website URL.
+- Never upload the full CSV to GitHub or post it in the team chat.
+- Keep your own copy secure: it can unlock everyone's assignments.
+- Lost passcodes can be resent from the private CSV.
+- There are no passwords to invent, reuse, or remember. Generated codes contain
+  128 random bits; uppercase/lowercase, spaces, and hyphens are accepted.
 
-Keep the event seed and team order unchanged while the exchange is active.
-Changing either can change everyone's recipient and must be treated as starting
-a new exchange, with a clear announcement to the team. Reciprocal matches are
-allowed.
+## Protection and limitations
 
-## Privacy
+The public [exchange.json](./exchange.json) contains individual AES-256-GCM
+ciphertexts, random 128-bit salts, random 96-bit IVs, public usernames, and an event
+ID. It contains **no passcodes, encryption keys, plaintext recipients, or shared
+assignment seed**. Keys are derived locally using PBKDF2-HMAC-SHA-256 with 600,000
+iterations. Authenticated data binds each ciphertext to its username and event.
+Selecting someone else's name or inspecting the source does not unlock their
+assignment without their passcode.
 
-This is a **trust-based team activity**, not an authenticated or access-controlled
-system. Teammates must select only their own name. Someone selecting another name,
-or inspecting the public website's source, can discover other matches.
-The event seed is not a secret or credential. Real identity enforcement and
-confidential server-held assignments would require sign-in and a backend.
+This is cryptographic passcode access, **not server-managed account authentication**.
+There is no sign-in server, session cookie, identity proof, lockout, password reset
+email, or server-side revocation. Ciphertexts are public and can be attacked offline;
+the generated high-entropy codes are essential. Do not replace them with short PINs
+or human-chosen passwords. Anyone given a person's passcode can reveal that match.
+The organizer has every code, and colluding participants can infer remaining matches.
 
-There are no cookies, local-storage assignments, analytics, external fonts, or
-third-party scripts. Names and the matching algorithm are public on GitHub.
-JavaScript and HTTPS (or localhost during development) are required.
+Codes are not stored in local/session storage or sent to GitHub Pages; decryption
+happens in the browser. The password field is cleared after successful unlocking.
+A browser's password manager may offer to save it. A compromised website, browser,
+or device can capture entered codes. Use only the correct HTTPS site.
 
-## GitHub Pages deployment
+Rotating a passcode cannot erase an assignment already revealed or ciphertexts
+already downloaded. A fully new exchange requires fresh assignments and codes,
+redeployment, and notifying **everyone** to stop using the previous exchange.
+Do not regenerate data as part of ordinary site deployments.
 
-The existing repository publishes from `main` through GitHub Actions.
-Push an update to run the matching tests and deploy automatically.
-In **Settings > Pages**, keep **Build and deployment > Source** set to
-**GitHub Actions**. The workflow publishes only the four runtime website files.
+## Generating a fresh exchange
 
-To host a copy, upload this folder's contents to your repository root, including
-[.github/workflows/pages.yml](./.github/workflows/pages.yml), select GitHub Actions
-as the Pages source, then run **Test and deploy Secret Santa** from **Actions**.
-Never reuse the same event seed and roster if you intend a different exchange.
+Only the organizer should run this, with Node.js 20+. Supply a **new, non-existing**
+public JSON path and a **new, non-existing** private CSV path outside the website.
+The generator refuses to overwrite either file and never logs codes or matches.
 
-## Local preview and tests
+```powershell
+node generate-exchange.mjs exchange.next.json C:\Private\secret-santa-credentials-PRIVATE.csv
+```
 
-With Python 3 and Node.js 20+ available, from this folder:
+The private directory must already exist. Review and test the new exchange
+privately, then intentionally replace [exchange.json](./exchange.json) with the
+new public JSON. Never add the private CSV to version control.
+[generate-exchange.mjs](./generate-exchange.mjs) uses rejection-sampled,
+cryptographically random Fisher-Yates shuffling, so no final participant can be
+stranded with themselves. It generates an independent random passcode per person.
+
+## Development and GitHub Pages
+
+From this folder, preview with Python 3:
 
 ```powershell
 python -m http.server 8080 --bind 127.0.0.1
 ```
 
-Open `http://localhost:8080`. In another terminal:
+Open `http://localhost:8080`. Run the focused tests with Node.js 20+:
 
 ```powershell
 node --test draw.test.mjs
 ```
 
-Tests cover the live eleven-person assignment, independent devices, repeat visits,
-visit order, 250 other event seeds, the two-person edge case, and invalid inputs.
+Push to `main` to test and deploy. Keep **Settings > Pages > Source** set to
+**GitHub Actions**. The workflow publishes only the five runtime files:
+[index.html](./index.html), [styles.css](./styles.css), [app.mjs](./app.mjs),
+[draw.mjs](./draw.mjs), and [exchange.json](./exchange.json).
+
+Tests cover uniqueness, correct credentials, wrong/missing/cross-person
+credentials, independent devices, tampering, schema validation, and absence
+of plaintext credentials or assignment fields in the public data.

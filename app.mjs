@@ -1,11 +1,12 @@
-import { TEAM, getRecipient } from "./draw.mjs";
+import { TEAM, usernameFor, getRecipient } from "./draw.mjs?v=protected-v1";
 
 const $ = selector => document.querySelector(selector);
 let revealed = false;
+let unlocking = false;
 
 for (const name of TEAM) {
   const option = document.createElement("option");
-  option.value = name;
+  option.value = usernameFor(name);
   option.textContent = name;
   $("#teammate").append(option);
 }
@@ -27,14 +28,27 @@ function hideMatch() {
   $("#hat-button").setAttribute("aria-expanded", "false");
   $("#santa-form").classList.remove("is-revealed");
   $("#confetti").replaceChildren();
+  $("#passcode").value = "";
+  $("#passcode").required = true;
+}
+
+function updateButtonState() {
+  $("#hat-button").disabled = unlocking || (!revealed && !($("#teammate").value && $("#passcode").value.trim()));
 }
 
 $("#teammate").addEventListener("change", () => {
   hideMatch();
   $("#notice").hidden = true;
-  $("#hat-button").disabled = !$("#teammate").value;
-  $("#name-hint").textContent = `Ready, ${$("#teammate").value}? There's a little secret in the hat.`;
+  updateButtonState();
+  $("#name-hint").textContent = "Enter your personal passcode to unlock only your own match.";
 });
+
+$("#passcode").addEventListener("input", updateButtonState);
+addEventListener("pageshow", () => {
+  hideMatch();
+  updateButtonState();
+});
+addEventListener("pagehide", hideMatch);
 
 function celebrate() {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -51,17 +65,26 @@ function celebrate() {
 
 $("#santa-form").addEventListener("submit", async event => {
   event.preventDefault();
+  if (unlocking) return;
   if (revealed) {
     hideMatch();
+    updateButtonState();
+    $("#passcode").focus();
     return;
   }
-  const giver = $("#teammate").value;
+  const username = $("#teammate").value;
+  const passcode = $("#passcode").value;
+  const giver = TEAM.find(name => usernameFor(name) === username);
+  unlocking = true;
   $("#hat-button").disabled = true;
   $("#teammate").disabled = true;
+  $("#passcode").disabled = true;
   $("#button-text").textContent = "Santa's checking the nice list...";
   $("#notice").hidden = true;
   try {
-    const recipient = await getRecipient(giver);
+    const response = await fetch("./exchange.json", { cache: "no-store" });
+    if (!response.ok) throw new Error(`The protected exchange could not be loaded (HTTP ${response.status}). Please try again.`);
+    const recipient = await getRecipient(await response.json(), username, passcode);
     $("#giver-line").textContent = `${giver}, you're Secret Santa for`;
     $("#recipient-name").textContent = recipient;
     $("#match").hidden = false;
@@ -70,13 +93,17 @@ $("#santa-form").addEventListener("submit", async event => {
     $("#hat-button").setAttribute("aria-expanded", "true");
     $("#santa-form").classList.add("is-revealed");
     revealed = true;
+    $("#passcode").value = "";
+    $("#passcode").required = false;
     celebrate();
   } catch (error) {
     $("#notice").textContent = `Santa couldn't open the hat: ${error.message}`;
     $("#notice").hidden = false;
     $("#button-text").textContent = "Try the hat again";
   } finally {
+    unlocking = false;
     $("#teammate").disabled = false;
-    $("#hat-button").disabled = !$("#teammate").value;
+    $("#passcode").disabled = false;
+    updateButtonState();
   }
 });

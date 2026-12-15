@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#204e3f">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="Pick your name. Tap Santa's hat. Meet your Secret Santa mission.">
+  <meta name="description" content="Your name. Your personal passcode. Your very merry Secret Santa mission.">
   <title>The Merry Little Exchange | Secret Santa</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M9 49Q17 5 43 9Q61 10 54 31L45 28Q46 20 38 24L41 49' fill='%23b63440'/%3E%3Crect x='6' y='44' width='40' height='12' rx='6' fill='%23f2e5cb'/%3E%3Ccircle cx='53' cy='32' r='8' fill='%23f2e5cb'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./styles.css">
-  <script type="module" src="./app.mjs"></script>
+  <link rel="stylesheet" href="./styles.css?v=protected-v1">
+  <script type="module" src="./app.mjs?v=protected-v1"></script>
 </head>
 <body>
   <div class="top-ribbon">ELEVEN TEAMMATES. ELEVEN SURPRISES. A LITTLE HOLIDAY MAGIC.</div>
@@ -20,14 +20,17 @@
   <main>
     <div class="eyebrow">YOUR SECRET SANTA MISSION AWAITS</div>
     <h1>A hat full of<br><em>happy surprises.</em><span class="title-spark" aria-hidden="true">✧</span></h1>
-    <p class="intro">Pick your name. Tap the hat.<br class="mobile-break"> Make someone's day.</p>
-    <p id="legacy-notice" class="legacy-notice" role="status" hidden>Old invitation links are no longer used. Select your own name below for the current exchange.</p>
+    <p class="intro">Pick your name. Enter your passcode.<br class="mobile-break"> Tap the hat.</p>
+    <p id="legacy-notice" class="legacy-notice" role="status" hidden>Old invitations and matches have been replaced. Use your new personal passcode for the protected exchange.</p>
     <form id="santa-form" class="santa-card">
       <label for="teammate">First things first. Which elf are you?</label>
       <select id="teammate" name="teammate" required aria-describedby="name-hint">
         <option value="" selected disabled>Choose your name</option>
       </select>
       <p id="name-hint" class="name-hint">Your name is on the nice list. Obviously.</p>
+      <label class="passcode-label" for="passcode">Your personal passcode</label>
+      <input id="passcode" name="password" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required minlength="32" maxlength="80" placeholder="Paste the code your organizer sent" aria-describedby="passcode-hint">
+      <p id="passcode-hint" class="name-hint">Sent privately by your organizer. Never in the team chat.</p>
       <button id="hat-button" type="submit" disabled aria-controls="match" aria-expanded="false">
         <span class="hat-scene" aria-hidden="true">
           <span class="hat-halo"></span>
@@ -63,7 +66,7 @@
       <span><i aria-hidden="true">✓</i> No duplicate matches</span>
       <span><i aria-hidden="true">✓</i> Same match on every device</span>
     </div>
-    <p class="privacy-note">Just choose your own name, Santa. This is a trust-based team exchange, not a sign-in.<br>Your randomly shuffled match stays the same when you come back. No redraws, no swaps.</p>
+    <p class="privacy-note">Your passcode unlocks only your assignment. Keep it to yourself, Santa.<br>Only encrypted matches are published. Reopening with your passcode reveals the same person.</p>
     <noscript><p class="notice">Please enable JavaScript to reveal your Secret Santa match.</p></noscript>
   </main>
   <footer><span>a little mystery. a lot of merry.</span><span>Made for your team. Wrapped in good cheer. <i aria-hidden="true">✳</i></span></footer>

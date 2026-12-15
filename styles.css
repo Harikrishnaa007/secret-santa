@@ -11,10 +11,10 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 14px/1.6 var(--sans); }
-button, select { font: inherit; }
-button, a, select { -webkit-tap-highlight-color: transparent; }
+button, select, input { font: inherit; }
+button, a, select, input { -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
-button:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid #bc8e3c; outline-offset: 6px; }
+button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid #bc8e3c; outline-offset: 6px; }
 .top-ribbon { background: var(--green); color: #fffaf0; text-align: center; padding: 9px 16px; font-size: 9px; font-weight: 650; letter-spacing: 2px; }
 .site-header { max-width: 1160px; margin: auto; padding: 24px 32px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 16px; }
 .brand { color: inherit; text-decoration: none; font: 23px var(--serif); letter-spacing: -.7px; }
@@ -31,8 +31,10 @@ h1 em { font-weight: 400; color: var(--red); }
 .mobile-break { display: none; }
 .santa-card { width: 460px; max-width: 100%; padding: 25px 32px 26px; margin: 27px auto 23px; border: 1px solid var(--line); border-radius: 16px; background: #fffdf8; box-shadow: 0 10px 40px #273c2c06; }
 label { display: block; font-size: 11px; font-weight: 650; text-align: left; margin-bottom: 8px; }
-select { width: 100%; height: 46px; padding: 0 13px; background: #f7f7ef; color: var(--ink); border: 1px solid #dce1d0; border-radius: 6px; font-size: 13px; }
-select:disabled { opacity: .7; }
+select, input { width: 100%; min-width: 0; height: 46px; padding: 0 13px; background: #f7f7ef; color: var(--ink); border: 1px solid #dce1d0; border-radius: 6px; font-size: 13px; }
+select:disabled, input:disabled { opacity: .7; }
+.passcode-label { margin-top: 17px; }
+input::placeholder { font-size: 11px; color: var(--muted); }
 .name-hint { font-size: 10px; text-align: left; color: var(--muted); margin: 8px 0 0; min-height: 16px; }
 #hat-button { display: block; width: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; color: var(--ink); border-radius: 8px; }
 .hat-scene { display: block; height: 213px; position: relative; isolation: isolate; margin: 7px 0 12px; }
