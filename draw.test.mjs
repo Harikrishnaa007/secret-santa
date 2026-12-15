@@ -23,6 +23,8 @@ test("all eleven personal credentials decrypt only complete valid unique assignm
   assert.ok(recipients.every((recipient, index) => recipient !== credentials[index].name));
   assert.equal(new Set(credentials.map(row => row.passcode)).size, TEAM.length);
   assert.ok(credentials.every(row => /^[0-9a-f]{8}(?:-[0-9a-f]{8}){3}$/.test(row.passcode)));
+  const recordSizes = new Set(publicExchange.participants.map(row => Buffer.from(row.ciphertext, "base64url").length));
+  assert.deepEqual([...recordSizes], [272], "Name lengths must not be exposed by ciphertext size.");
 });
 
 test("another teammate's passcode, a wrong code and missing credentials cannot reveal a match", async () => {

@@ -83,9 +83,14 @@ export async function encryptAssignment(data, passcode) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const key = await deriveKey(passcode, salt, "encrypt");
+  const plaintext = encoder.encode(JSON.stringify(data));
+  if (plaintext.length > 256) throw new Error("The assignment exceeds the protected record size.");
+  // Equal-size records prevent ciphertext length from exposing a recipient's name.
+  const padded = new Uint8Array(256).fill(32);
+  padded.set(plaintext);
   const ciphertext = await crypto.subtle.encrypt(
     { name: "AES-GCM", iv, additionalData: additionalData(data.exchangeId, username), tagLength: 128 },
-    key, encoder.encode(JSON.stringify(data)),
+    key, padded,
   );
   return { username, salt: encode(salt), iv: encode(iv), ciphertext: encode(new Uint8Array(ciphertext)) };
 }
@@ -101,7 +106,7 @@ export function validateExchange(data) {
     if (!row || !expected.delete(row.username) ||
         Object.keys(row).some(key => !["username", "salt", "iv", "ciphertext"].includes(key))) fail();
     if (decode(row.salt).length !== 16 || decode(row.iv).length !== 12 ||
-        decode(row.ciphertext).length < 17) fail();
+        decode(row.ciphertext).length !== 272) fail();
   }
   return data;
 }

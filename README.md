@@ -35,7 +35,8 @@ included in the website source ZIP or deployment.
 
 The public [exchange.json](./exchange.json) contains individual AES-256-GCM
 ciphertexts, random 128-bit salts, random 96-bit IVs, public usernames, and an event
-ID. It contains **no passcodes, encryption keys, plaintext recipients, or shared
+ID. Records are padded to the same size so recipient name lengths are not exposed.
+It contains **no passcodes, encryption keys, plaintext recipients, or shared
 assignment seed**. Keys are derived locally using PBKDF2-HMAC-SHA-256 with 600,000
 iterations. Authenticated data binds each ciphertext to its username and event.
 Selecting someone else's name or inspecting the source does not unlock their
