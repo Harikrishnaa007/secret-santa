@@ -1,0 +1,4 @@
+*PRIVATE*
+*backup*.json
+node_modules/
+_site/

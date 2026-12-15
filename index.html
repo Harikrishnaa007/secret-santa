@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173f36">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="A little mystery. A lot of merry. Your team's private Secret Santa exchange.">
+  <title>The Merry Little Exchange | Secret Santa</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='9' y='24' width='46' height='34' rx='5' fill='%23b8323e'/%3E%3Cpath d='M32 24V58M9 35H55' stroke='%23f8db94' stroke-width='7'/%3E%3Cpath d='M32 24C3 23 19 0 32 24C45 0 61 23 32 24' fill='none' stroke='%23173f36' stroke-width='5'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <div class="top-ribbon">LESS GUESSWORK. MORE GIFT-GIVING. A LITTLE HOLIDAY MAGIC.</div>
+  <header class="site-header">
+    <a class="brand" href="./" aria-label="The Merry Little Exchange home"><span class="brand-icon" aria-hidden="true">✳</span> the merry little <em>exchange.</em></a>
+    <span class="header-note"><span class="status-dot"></span> TEAM EDITION</span>
+  </header>
+  <main>
+    <section id="organizer-view">
+      <div class="hero">
+        <div class="hero-copy">
+          <div class="eyebrow"><span></span> YOUR TEAM'S SECRET SANTA HEADQUARTERS</div>
+          <h1>A little mystery.<br>A lot of <em>merry.</em><span class="title-spark" aria-hidden="true">✧</span></h1>
+          <p>Eleven teammates. Eleven thoughtful surprises.<br>Let's turn your team into a bunch of very secret Santas.</p>
+          <a class="button primary hero-button" href="#exchange">Let's make some magic <span aria-hidden="true">↗</span></a>
+          <div class="hero-footnote"><span aria-hidden="true">✦</span> No self-picks. No duplicate matches. Just good cheer.</div>
+        </div>
+        <div class="hero-art" role="img" aria-label="Festive illustrated presents with ribbons, stars, and a Secret Santa gift tag">
+          <span class="art-star star-one">✦</span><span class="art-star star-two">✧</span><span class="art-star star-three">✧</span>
+          <span class="art-dot dot-one"></span><span class="art-dot dot-two"></span>
+          <div class="art-circle"></div>
+          <div class="gift gift-back"><div class="gift-bow"></div><div class="gift-lid"></div><div class="gift-ribbon"></div></div>
+          <div class="gift gift-front"><div class="gift-bow"></div><div class="gift-lid"></div><div class="gift-ribbon"></div><div class="gift-tag">for someone<br><strong>on the nice list.</strong><span>♡</span></div></div>
+          <div class="art-note"><span>100%</span> SECRET SANTA<br>0% AWKWARD PICKS</div>
+          <div class="art-caption">a thoughtful little something goes a long way</div>
+        </div>
+      </div>
+      <div class="steps-strip" aria-label="How it works">
+        <div><span class="step-number">01</span><span>Make the draw</span><span class="step-detail">One organizer, one exchange.</span></div>
+        <div><span class="step-number">02</span><span>Send a little secret</span><span class="step-detail">A private link for every Santa.</span></div>
+        <div><span class="step-number">03</span><span>Spread the merry</span><span class="step-detail">Find their perfect little gift.</span></div>
+      </div>
+      <section id="exchange" class="exchange-section">
+        <div class="section-heading"><div><div class="eyebrow">THE NICE LIST</div><h2>A very merry crew.</h2></div><span class="count-pill">11 teammates · 11 surprises</span></div>
+        <div class="exchange-grid">
+          <section class="team-card" aria-label="Team members">
+            <div class="card-heading"><h3>Everyone's in on the fun.</h3><span aria-hidden="true">✳</span></div>
+            <p class="muted">Every person gives one gift and receives one gift.</p>
+            <ul id="team-list" class="team-list"></ul>
+            <div class="team-card-footer"><span class="small-lock" aria-hidden="true">▣</span> The matches stay a secret. The excitement doesn't.</div>
+          </section>
+          <section class="setup-card" aria-labelledby="setup-heading">
+            <div class="eyebrow">FOR THE CHIEF ELF</div>
+            <h3 id="setup-heading">Set the scene.</h3>
+            <p>Thoughtful beats expensive. Add a few details, then let fate do its thing.</p>
+            <form id="draw-form">
+              <label for="event-name">Exchange name</label>
+              <input id="event-name" name="event-name" value="The Merry Little Exchange" maxlength="80" required>
+              <div class="form-row">
+                <div><label for="budget">Gift budget <span>(optional)</span></label><input id="budget" name="budget" placeholder="e.g. ₹500 or $20" maxlength="60"></div>
+                <div><label for="gift-date">Gift day <span>(optional)</span></label><input id="gift-date" name="gift-date" type="date"></div>
+              </div>
+              <button id="draw-button" class="button primary" type="submit"><span aria-hidden="true">✦</span> Draw the names <span aria-hidden="true">↗</span></button>
+            </form>
+            <p class="privacy-note">Organizer only: create one draw and send each person their own link. Anyone holding a link can reveal that person's match, so share privately.</p>
+            <div class="restore-row"><span>Already made a draw?</span> <button id="restore-button" class="text-button" type="button">Restore your backup</button><input id="restore-file" type="file" accept=".json,application/json" hidden></div>
+          </section>
+        </div>
+      </section>
+      <section id="results" class="results-card" aria-labelledby="results-heading" hidden>
+        <div class="section-heading"><div><div class="eyebrow">THE MAGIC IS MADE</div><h2 id="results-heading" tabindex="-1">Your secrets are ready.</h2></div><span class="count-pill">11 unique matches ✓</span></div>
+        <p>Send each teammate <strong>only their own invitation</strong>. Links keep the same match on every device. Download the private backup before leaving: this page does not store your draw.</p>
+        <div class="results-actions"><button id="download-button" class="button primary" type="button">Download private backup <span aria-hidden="true">↓</span></button><span>Keep this file private. It contains all invitation links.</span></div>
+        <ul id="invitation-list" class="invitation-list"></ul>
+        <p class="privacy-note">The organizer can access all invitations. This is a trust-based team exchange, not an authenticated account system. A separate new draw does not update or invalidate existing links.</p>
+      </section>
+      <aside class="bottom-note"><span aria-hidden="true">✧</span><div><h3>The best gifts say, “I noticed.”</h3><p>A favorite snack. A desk-side delight. A small thing that makes their day.</p></div><span aria-hidden="true">✧</span></aside>
+    </section>
+    <section id="recipient-view" class="recipient-view" hidden aria-labelledby="recipient-heading">
+      <div class="eyebrow">SPECIAL DELIVERY · FOR YOUR EYES ONLY</div>
+      <h1 id="recipient-heading" tabindex="-1">A little secret<br>is waiting.</h1>
+      <p id="recipient-intro"></p>
+      <div class="reveal-card">
+        <div class="present-icon" aria-hidden="true">✦</div>
+        <p id="reveal-prompt">Ready to meet your mission?</p>
+        <div id="match" aria-live="polite" aria-atomic="true" hidden><span class="eyebrow">YOU'RE SECRET SANTA FOR</span><h2 id="recipient-name"></h2><p>Time to make their day, quietly.</p></div>
+        <button id="reveal-button" class="button primary" type="button">Unwrap my secret <span aria-hidden="true">↗</span></button>
+        <button id="hide-button" class="text-button" type="button" hidden>Hide my match</button>
+      </div>
+      <div id="event-details" class="event-details"></div>
+      <p class="privacy-note">Keep this invitation to yourself. Your link always reveals the same person, on phone or laptop. Don't share your screen when unwrapping!</p>
+    </section>
+    <section id="invalid-view" class="invalid-view" hidden>
+      <div class="eyebrow">A LITTLE HOLIDAY HICCUP</div><h1>This secret got<br>a little tangled.</h1>
+      <p>This invitation is incomplete or invalid. Ask your organizer to resend your original private link.</p>
+      <a class="button primary" href="./">Back to the exchange</a>
+    </section>
+    <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
+    <noscript><p class="noscript">Please enable JavaScript to create a draw or open your invitation. No names have been assigned.</p></noscript>
+  </main>
+  <footer><span class="brand footer-brand">a little mystery. a lot of merry.</span><span>Made for your team. Wrapped in good cheer. <span aria-hidden="true">✳</span></span></footer>
+  <div id="confetti" class="confetti" aria-hidden="true"></div>
+</body>
+</html>
