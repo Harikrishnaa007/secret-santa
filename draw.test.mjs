@@ -1,64 +1,55 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { TEAM, createAssignments, makeInvitation, openInvitation, validateBackup } from "./draw.mjs";
+import { TEAM, createAssignments, getRecipient } from "./draw.mjs";
 
-const baseUrl = "https://example.github.io/secret-santa/";
-const details = { version: 1, drawId: crypto.randomUUID(), event: "Team's Merry Exchange", budget: "₹500", date: "2026-12-24" };
-const payload = { ...details, giver: "Alka", recipient: "Iksha" };
+test("the live exchange assigns all 11 teammates once, without self-matches", async () => {
+  const recipients = await Promise.all(TEAM.map(getRecipient));
+  assert.equal(new Set(recipients).size, TEAM.length);
+  assert.ok(recipients.every((recipient, index) => recipient !== TEAM[index]));
+  assert.deepEqual([...recipients].sort(), [...TEAM].sort());
+});
 
-test("11-person draws give and receive exactly once with no self-matches over 5,000 draws", () => {
-  for (let i = 0; i < 5000; i++) {
-    const pairs = createAssignments(TEAM);
-    assert.deepEqual(pairs.map(p => p.giver), [...TEAM]);
-    assert.equal(new Set(pairs.map(p => p.recipient)).size, TEAM.length);
-    assert.ok(pairs.every(p => p.giver !== p.recipient && TEAM.includes(p.recipient)));
+test("repeated clicks, arbitrary visit order and independent module instances keep the same matches", async () => {
+  const expected = await Promise.all(TEAM.map(getRecipient));
+  const otherDevice = await import("./draw.mjs?independent-device");
+  const reversed = await Promise.all([...TEAM].reverse().map(otherDevice.getRecipient));
+  assert.deepEqual(reversed.reverse(), expected);
+  for (let repeat = 0; repeat < 5; repeat++) {
+    assert.deepEqual(await Promise.all(TEAM.map(getRecipient)), expected);
   }
 });
 
-test("two-person draws work; empty, single, duplicate and invalid names fail", () => {
-  assert.deepEqual(createAssignments(["A", "B"]), [{ giver: "A", recipient: "B" }, { giver: "B", recipient: "A" }]);
+test("250 different event seeds all produce complete non-self assignments", async () => {
+  for (let i = 0; i < 250; i++) {
+    const pairs = await createAssignments(TEAM, `test-event-${i}`);
+    assert.deepEqual(pairs.map(pair => pair.giver), [...TEAM]);
+    assert.equal(new Set(pairs.map(pair => pair.recipient)).size, TEAM.length);
+    assert.ok(pairs.every(pair => pair.giver !== pair.recipient && TEAM.includes(pair.recipient)));
+  }
+});
+
+test("the same shared seed is deterministic; two-person teams cannot get stranded", async () => {
+  assert.deepEqual(await createAssignments(TEAM, "one-event"), await createAssignments(TEAM, "one-event"));
+  assert.deepEqual(await createAssignments(["A", "B"], "two-people"), [
+    { giver: "A", recipient: "B" }, { giver: "B", recipient: "A" },
+  ]);
+});
+
+test("invalid teams, seeds and unknown or missing identities are rejected", async () => {
   for (const names of [[], ["A"], ["A", "A"], ["A", ""], ["A", 2], null]) {
-    assert.throws(() => createAssignments(names));
+    await assert.rejects(createAssignments(names, "event"));
   }
+  for (const seed of ["", " ", null, 7]) await assert.rejects(createAssignments(TEAM, seed));
+  for (const name of ["", "Unknown", undefined, "Shruti"]) await assert.rejects(getRecipient(name));
 });
 
-test("private invitations round-trip Unicode details and are stable across reads", async () => {
-  const link = new URL(await makeInvitation(payload, `${baseUrl}?ignore=yes#exchange`));
-  assert.equal(link.pathname, "/secret-santa/");
-  assert.equal(link.search, "");
-  assert.ok(link.hash.startsWith("#gift="));
-  assert.ok(!link.hash.includes("Alka"));
-  assert.deepEqual(await openInvitation(link.hash), payload);
-  assert.deepEqual(await openInvitation(link.hash), payload);
-});
-
-test("malformed, tampered, unsupported, self-match and non-team invitations are rejected", async () => {
-  const link = new URL(await makeInvitation(payload, baseUrl));
-  const packet = JSON.parse(Buffer.from(link.hash.slice(6), "base64url").toString());
-  const bytes = Buffer.from(packet.d, "base64url");
-  bytes[0] ^= 1;
-  packet.d = bytes.toString("base64url");
-  await assert.rejects(openInvitation(`#gift=${Buffer.from(JSON.stringify(packet)).toString("base64url")}`));
-  for (const hash of ["", "#gift=", "#gift=invalid", "#gift=%%%"]) await assert.rejects(openInvitation(hash));
-  for (const bad of [{ recipient: "Alka" }, { recipient: "Unknown" }, { version: 2 }, { event: "" }]) {
-    await assert.rejects(makeInvitation({ ...payload, ...bad }, baseUrl));
+test("a failed computation can be retried without changing the exchange", async t => {
+  const retryDevice = await import("./draw.mjs?retry-device");
+  const digest = t.mock.method(crypto.subtle, "digest", async () => { throw new Error("Temporary failure"); });
+  try {
+    await assert.rejects(retryDevice.getRecipient(TEAM[0]), /Temporary failure/);
+  } finally {
+    digest.mock.restore();
   }
-  await assert.rejects(makeInvitation(payload, "javascript:alert(1)"));
-});
-
-test("backup restores the same complete draw and rejects incomplete, mixed and duplicate draws", async () => {
-  const invitations = await Promise.all(createAssignments(TEAM).map(async pair => ({
-    giver: pair.giver, url: await makeInvitation({ ...details, ...pair }, baseUrl),
-  })));
-  const backup = { version: 1, invitations };
-  assert.deepEqual(await validateBackup(backup, baseUrl), backup);
-  await assert.rejects(validateBackup({ ...backup, invitations: invitations.slice(1) }, baseUrl));
-  await assert.rejects(validateBackup({ ...backup, invitations: invitations.map(() => invitations[0]) }, baseUrl));
-  await assert.rejects(validateBackup(backup, "https://different.example/"));
-  const mixed = structuredClone(backup);
-  mixed.invitations[0].url = await makeInvitation({ ...details, drawId: crypto.randomUUID(), ...createAssignments(TEAM)[0] }, baseUrl);
-  await assert.rejects(validateBackup(mixed, baseUrl));
-  const wrongGiver = structuredClone(backup);
-  wrongGiver.invitations[0].giver = "Mahesh";
-  await assert.rejects(validateBackup(wrongGiver, baseUrl));
+  assert.equal(await retryDevice.getRecipient(TEAM[0]), await getRecipient(TEAM[0]));
 });

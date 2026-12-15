@@ -3,104 +3,45 @@ export const TEAM = Object.freeze([
   "Shruti M", "Chetan", "Ashwini", "Vaishali", "Mahesh",
 ]);
 
-function randomBelow(limit) {
-  const ceiling = Math.floor(0x100000000 / limit) * limit;
-  const value = new Uint32Array(1);
-  do { crypto.getRandomValues(value); } while (value[0] >= ceiling);
-  return value[0] % limit;
-}
+// Public event seed, not a credential. Changing it changes everyone's match.
+const EXCHANGE_SEED = "5d5c5271-d4fa-468c-8d09-248159cbdfb5";
+let exchange;
 
-export function createAssignments(names) {
+export async function createAssignments(names, seed) {
   if (!Array.isArray(names) || names.length < 2 || names.length > 100 ||
       names.some(name => typeof name !== "string" || !name.trim()) ||
       new Set(names).size !== names.length) {
-    throw new Error("A draw needs 2–100 different, non-empty names.");
+    throw new Error("An exchange needs 2–100 different, non-empty names.");
   }
-  // Rejection sampling preserves a uniform choice among all valid derangements.
-  let recipients;
-  do {
-    recipients = [...names];
-    for (let i = recipients.length - 1; i > 0; i--) {
-      const j = randomBelow(i + 1);
-      [recipients[i], recipients[j]] = [recipients[j], recipients[i]];
+  if (typeof seed !== "string" || !seed.trim() || seed.length > 128) {
+    throw new Error("The shared exchange seed is invalid.");
+  }
+  if (!globalThis.crypto?.subtle) {
+    throw new Error("Open this site over HTTPS, or localhost for development.");
+  }
+
+  // Hash ranks make the shuffle identical on every device. Retry self-matches
+  // as a whole; picking from a shrinking pool could strand the last teammate.
+  for (let round = 0; ; round++) {
+    const ranked = await Promise.all(names.map(async (name, index) => {
+      const input = JSON.stringify([seed, round, name]);
+      const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input)));
+      const rank = Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("");
+      return { name, index, rank };
+    }));
+    ranked.sort((a, b) => a.rank < b.rank ? -1 : a.rank > b.rank ? 1 : a.index - b.index);
+    if (ranked.every((entry, index) => entry.name !== names[index])) {
+      return names.map((giver, index) => ({ giver, recipient: ranked[index].name }));
     }
-  } while (recipients.some((name, i) => name === names[i]));
-  return names.map((giver, i) => ({ giver, recipient: recipients[i] }));
-}
-
-function encode(bytes) {
-  return btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
-}
-
-function decode(text) {
-  if (typeof text !== "string" || !/^[A-Za-z0-9_-]+$/.test(text)) throw new Error("Invalid invitation encoding.");
-  return Uint8Array.from(atob(text.replaceAll("-", "+").replaceAll("_", "/")), c => c.charCodeAt(0));
-}
-
-export function validateInvitation(data) {
-  if (!data || data.version !== 1 || typeof data.drawId !== "string" ||
-      !/^[0-9a-f-]{36}$/i.test(data.drawId) ||
-      !TEAM.includes(data.giver) || !TEAM.includes(data.recipient) || data.giver === data.recipient ||
-      typeof data.event !== "string" || !data.event.trim() || data.event.length > 80 ||
-      typeof data.budget !== "string" || data.budget.length > 60 ||
-      typeof data.date !== "string" || (data.date !== "" && !/^\d{4}-\d{2}-\d{2}$/.test(data.date))) {
-    throw new Error("Invalid invitation details.");
   }
-  return data;
 }
 
-export async function makeInvitation(data, baseUrl) {
-  validateInvitation(data);
-  const url = new URL(baseUrl);
-  if (!["https:", "http:"].includes(url.protocol)) throw new Error("Use an HTTPS website address.");
-  const key = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]);
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify(data)));
-  const packet = {
-    v: 1,
-    k: encode(new Uint8Array(await crypto.subtle.exportKey("raw", key))),
-    i: encode(iv),
-    d: encode(new Uint8Array(encrypted)),
-  };
-  // The fragment is not sent to the web host. Treat the whole link as a secret.
-  url.hash = `gift=${encode(new TextEncoder().encode(JSON.stringify(packet)))}`;
-  url.search = "";
-  return url.href;
-}
-
-export async function openInvitation(hash) {
-  if (typeof hash !== "string" || !hash.startsWith("#gift=") || hash.length > 5000) {
-    throw new Error("Invalid invitation link.");
-  }
-  const packet = JSON.parse(new TextDecoder().decode(decode(hash.slice(6))));
-  if (packet.v !== 1) throw new Error("Unsupported invitation version.");
-  const rawKey = decode(packet.k);
-  const iv = decode(packet.i);
-  if (rawKey.length !== 32 || iv.length !== 12) throw new Error("Invalid invitation key.");
-  const key = await crypto.subtle.importKey("raw", rawKey, "AES-GCM", false, ["decrypt"]);
-  const plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, decode(packet.d));
-  return validateInvitation(JSON.parse(new TextDecoder().decode(plaintext)));
-}
-
-export async function validateBackup(backup, baseUrl) {
-  if (!backup || backup.version !== 1 || !Array.isArray(backup.invitations) || backup.invitations.length !== TEAM.length) {
-    throw new Error("Choose a complete Merry Little Exchange backup.");
-  }
-  const base = new URL(baseUrl);
-  const decoded = await Promise.all(backup.invitations.map(async row => {
-    const url = new URL(row.url);
-    if (url.origin !== base.origin || url.pathname !== base.pathname || url.search) {
-      throw new Error("This backup belongs to a different website address. Open its original website to restore it.");
-    }
-    const data = await openInvitation(url.hash);
-    if (row.giver !== data.giver) throw new Error("An invitation does not match its teammate.");
-    return data;
-  }));
-  const first = decoded[0];
-  if (new Set(decoded.map(d => d.giver)).size !== TEAM.length ||
-      new Set(decoded.map(d => d.recipient)).size !== TEAM.length ||
-      decoded.some(d => d.drawId !== first.drawId || d.event !== first.event || d.date !== first.date || d.budget !== first.budget)) {
-    throw new Error("The backup must contain one complete, consistent draw with unique matches.");
-  }
-  return { version: 1, invitations: backup.invitations.map(row => ({ giver: row.giver, url: row.url })) };
+export async function getRecipient(giver) {
+  if (!TEAM.includes(giver)) throw new Error("Please choose your name from the team list.");
+  exchange ??= createAssignments(TEAM, EXCHANGE_SEED).catch(error => {
+    exchange = undefined;
+    throw error;
+  });
+  const assignments = await exchange;
+  return assignments.find(pair => pair.giver === giver).recipient;
 }
