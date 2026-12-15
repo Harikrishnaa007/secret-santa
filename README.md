@@ -15,8 +15,9 @@ invitation links, subscriptions, or backend service.
    your passcode. Returning on another device always reveals the same person.
 
 Everyone gives exactly once, receives exactly once, and never gets themselves.
-This protected exchange replaces **all previous matches**, which were publicly
-recoverable. Old seeds and invitation links do not unlock the new assignments.
+The current exchange replaces **all previous and test matches**. Old passcodes,
+seeds, and invitation links do not unlock the current assignments. Use only the
+latest credentials file provided by the organizer.
 
 ## Organizer credentials
 
@@ -28,6 +29,8 @@ included in the website source ZIP or deployment.
 - Never upload the full CSV to GitHub or post it in the team chat.
 - Keep your own copy secure: it can unlock everyone's assignments.
 - Lost passcodes can be resent from the private CSV.
+- After a reset, discard the previous codes and privately send everyone their new
+  row from the latest credentials file.
 - There are no passwords to invent, reuse, or remember. Generated codes contain
   128 random bits; uppercase/lowercase, spaces, and hyphens are accepted.
 
